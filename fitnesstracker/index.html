@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Dashboard</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for beautiful charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom Styles for a better look and feel */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5; /* A softer, modern background */
+        }
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: white;
+            font-weight: 600;
+            padding: 12px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 10px rgba(16, 185, 129, 0.3);
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+        .workout-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #10b981;
+            margin-bottom: 12px;
+            opacity: 0;
+            transform: translateX(-20px);
+            animation: slideIn 0.5s forwards;
+        }
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .goal-progress-bar {
+            height: 12px;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .goal-progress {
+            height: 100%;
+            width: 0%; /* Will be set by JS */
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 9999px;
+            transition: width 0.5s ease-in-out;
+        }
+        /* Simple modal for feedback */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 12px 24px;
+            background-color: #2d3748;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 1000;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800">Your Fitness <span class="text-emerald-600">Dashboard</span></h1>
+            <p class="text-lg text-gray-500 mt-2">Stay consistent, stay healthy. Log your progress below.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Forms -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- Log Workout Card -->
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4 flex items-center"><i class="fas fa-plus-circle text-emerald-500 mr-3"></i>Log New Workout</h2>
+                    <form id="workout-form" class="space-y-4">
+                        <div>
+                            <label for="workout-date" class="font-semibold text-gray-600">Date</label>
+                            <input type="date" id="workout-date" class="form-input mt-1" required>
+                        </div>
+                        <div>
+                            <label for="workout-type" class="font-semibold text-gray-600">Activity Type</label>
+                            <select id="workout-type" class="form-input mt-1" required>
+                                <option value="Running">Running</option>
+                                <option value="Weightlifting">Weightlifting</option>
+                                <option value="Cycling">Cycling</option>
+                                <option value="Yoga">Yoga</option>
+                                <option value="Swimming">Swimming</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="workout-duration" class="font-semibold text-gray-600">Duration (minutes)</label>
+                            <input type="number" id="workout-duration" class="form-input mt-1" placeholder="e.g., 45" min="1" required>
+                        </div>
+                        <button type="submit" class="w-full btn-primary">Add Workout</button>
+                    </form>
+                </div>
+                
+                <!-- Set Goal Card -->
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4 flex items-center"><i class="fas fa-bullseye text-emerald-500 mr-3"></i>Weekly Goal</h2>
+                    <form id="goal-form" class="space-y-4">
+                        <div>
+                             <label for="goal-count" class="font-semibold text-gray-600">Workouts per week</label>
+                             <input type="number" id="goal-count" class="form-input mt-1" placeholder="e.g., 3" min="1" required>
+                        </div>
+                        <button type="submit" class="w-full btn-primary">Set Goal</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Progress and History -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Weekly Progress Card -->
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4">Weekly Progress</h2>
+                    <div class="mb-6">
+                        <p id="goal-status-text" class="font-semibold text-gray-600 text-center mb-2">Set a goal to track your progress!</p>
+                        <div class="goal-progress-bar">
+                            <div id="goal-progress" class="goal-progress"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <canvas id="workout-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Workout History Card -->
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4">Workout History</h2>
+                    <div id="workout-list" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                        <!-- JS will populate this -->
+                        <p class="text-gray-500 text-center">Log your first workout to see it here!</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const workoutForm = document.getElementById('workout-form');
+            const goalForm = document.getElementById('goal-form');
+            const workoutList = document.getElementById('workout-list');
+            const goalStatusText = document.getElementById('goal-status-text');
+            const goalProgress = document.getElementById('goal-progress');
+            const chartCanvas = document.getElementById('workout-chart').getContext('2d');
+            const toast = document.getElementById('toast');
+
+            let workoutChart; // To hold the chart instance
+
+            // ---- Initial Load ----
+            loadAllData();
+            
+            // Set default date to today
+            document.getElementById('workout-date').valueAsDate = new Date();
+
+            // ---- Event Listeners ----
+            workoutForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const workout = {
+                    date: document.getElementById('workout-date').value,
+                    type: document.getElementById('workout-type').value,
+                    duration: parseInt(document.getElementById('workout-duration').value, 10),
+                };
+                
+                if (workout.duration <= 0) {
+                    showToast("Duration must be positive!", "error");
+                    return;
+                }
+
+                await saveData('api/save_workout.php', workout);
+                workoutForm.reset();
+                document.getElementById('workout-date').valueAsDate = new Date();
+                showToast("Workout logged successfully!", "success");
+                loadAllData();
+            });
+            
+            goalForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const goal = {
+                    count: parseInt(document.getElementById('goal-count').value, 10)
+                };
+
+                if (goal.count <= 0) {
+                    showToast("Goal must be positive!", "error");
+                    return;
+                }
+                
+                await saveData('api/save_goal.php', goal);
+                showToast("Goal updated!", "success");
+                loadAllData();
+            });
+
+            workoutList.addEventListener('click', async (e) => {
+                if(e.target.classList.contains('delete-btn')) {
+                    const id = e.target.dataset.id;
+                    if(confirm("Are you sure you want to delete this workout?")) {
+                       await saveData('api/delete_workout.php', { id });
+                       showToast("Workout deleted.", "success");
+                       loadAllData();
+                    }
+                }
+            });
+
+
+            // ---- Data Handling Functions ----
+            async function saveData(url, data) {
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } catch (error) {
+                    console.error('Error saving data:', error);
+                    showToast("An error occurred.", "error");
+                }
+            }
+
+            async function loadAllData() {
+                try {
+                    const response = await fetch('api/get_data.php');
+                    const data = await response.json();
+                    renderUI(data);
+                } catch (error) {
+                    console.error('Error loading data:', error);
+                }
+            }
+
+            // ---- UI Rendering Functions ----
+            function renderUI(data) {
+                renderWorkouts(data.workouts || []);
+                renderGoal(data.goal || {}, data.workouts || []);
+                renderChart(data.workouts || []);
+            }
+            
+            function renderWorkouts(workouts) {
+                workoutList.innerHTML = '';
+                if (workouts.length === 0) {
+                    workoutList.innerHTML = '<p class="text-gray-500 text-center">Log your first workout to see it here!</p>';
+                    return;
+                }
+
+                workouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                workouts.forEach((workout, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'workout-item';
+                    item.style.animationDelay = `${index * 50}ms`;
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-gray-800">${workout.type}</p>
+                            <p class="text-sm text-gray-500">${workout.date} - ${workout.duration} mins</p>
+                        </div>
+                        <button class="delete-btn text-red-500 hover:text-red-700 transition" data-id="${workout.id}">
+                            <i class="fas fa-trash-alt delete-btn" data-id="${workout.id}"></i>
+                        </button>
+                    `;
+                    workoutList.appendChild(item);
+                });
+            }
+
+            function renderGoal(goal, workouts) {
+                if (!goal || !goal.count) {
+                    goalStatusText.textContent = "Set a weekly goal to track your progress!";
+                    goalProgress.style.width = '0%';
+                    document.getElementById('goal-count').value = '';
+                    return;
+                }
+
+                document.getElementById('goal-count').value = goal.count;
+                const workoutsThisWeek = getWorkoutsThisWeek(workouts).length;
+                const progressPercentage = Math.min((workoutsThisWeek / goal.count) * 100, 100);
+
+                goalStatusText.textContent = `You've completed ${workoutsThisWeek} of your ${goal.count} workouts this week. Keep going!`;
+                goalProgress.style.width = `${progressPercentage}%`;
+            }
+
+            function renderChart(workouts) {
+                const weeklyData = getWorkoutsThisWeek(workouts);
+                
+                const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                const dataPoints = Array(7).fill(0);
+
+                weeklyData.forEach(workout => {
+                    const dayIndex = new Date(workout.date + 'T00:00:00').getDay();
+                    dataPoints[dayIndex] += workout.duration;
+                });
+                
+                if (workoutChart) {
+                    workoutChart.destroy(); // Destroy old chart before creating new one
+                }
+
+                workoutChart = new Chart(chartCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Minutes Worked Out',
+                            data: dataPoints,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1,
+                            borderRadius: 5,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: { display: true, text: 'Duration (minutes)' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.raw} minutes`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ---- Helper Functions ----
+            function getWorkoutsThisWeek(workouts) {
+                const today = new Date();
+                const startOfWeek = new Date(today.setDate(today.getDate() - today.getDay())); // Get last Sunday
+                startOfWeek.setHours(0, 0, 0, 0);
+
+                return workouts.filter(w => new Date(w.date) >= startOfWeek);
+            }
+
+            function showToast(message, type = 'success') {
+                toast.textContent = message;
+                toast.className = 'toast show';
+                toast.style.backgroundColor = type === 'error' ? '#e53e3e' : '#2d3748';
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
